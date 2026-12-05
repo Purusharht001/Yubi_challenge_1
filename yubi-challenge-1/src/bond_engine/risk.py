@@ -44,9 +44,14 @@ def compute_flat_risk_metrics(
     conv_denom = c.multiply(dirty_price, c.multiply(one_plus_y_f, one_plus_y_f))
     convexity = c.divide(weighted_conv, conv_denom)
 
-    # Central finite-difference DV01 (1 bp = 0.0001) with hoisted ln(1 + y/f)
-    y_up = c.add(annual_yield, BP_SHIFT)
-    y_dn = c.subtract(annual_yield, BP_SHIFT)
+    # Central finite-difference DV01 (1 bp = 0.0001) with adaptive step guard near y -> -f
+    headroom = c.add(f, annual_yield)
+    h = BP_SHIFT
+    if c.subtract(headroom, h) <= Decimal("0"):
+        h = c.divide(headroom, Decimal("2"))
+
+    y_up = c.add(annual_yield, h)
+    y_dn = c.subtract(annual_yield, h)
     ln_up = c.multiply(-f, c.ln(c.add(Decimal("1"), c.divide(y_up, f))))
     ln_dn = c.multiply(-f, c.ln(c.add(Decimal("1"), c.divide(y_dn, f))))
     p_up = Decimal("0")
@@ -58,7 +63,7 @@ def compute_flat_risk_metrics(
         else:
             p_up = c.add(p_up, c.multiply(cf_i, c.exp(c.multiply(ln_up, t_i))))
             p_dn = c.add(p_dn, c.multiply(cf_i, c.exp(c.multiply(ln_dn, t_i))))
-    dv01 = c.divide(c.subtract(p_dn, p_up), Decimal("2"))
+    dv01 = c.multiply(c.divide(c.subtract(p_dn, p_up), c.multiply(Decimal("2"), h)), BP_SHIFT)
 
     return RiskMetrics(
         macaulay_duration=mac_dur,

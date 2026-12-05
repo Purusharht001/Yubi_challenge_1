@@ -12,9 +12,13 @@ import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import Decimal, DecimalException
 from pathlib import Path
 from typing import Any
+
+from pydantic import ValidationError
+
+from bond_engine.curve import DomainError
 
 from bond_engine.models import (
     BondTermSheet,
@@ -250,45 +254,56 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 1
 
+    if args.json_out:
+        if not args.json_out.parent.exists():
+            print(f"Error: output directory does not exist: {args.json_out.parent}", file=sys.stderr)
+            return 1
+
     output_payload: dict[str, Any] = {}
 
-    if args.input:
-        inputs = load_pricing_inputs(args.input)
-        results = price_batch(inputs, workers=args.workers)
-        print("=== Bond Pricing Summary ===")
-        _print_pricing_table(results)
-        output_payload["results"] = [r.model_dump(mode="json") for r in results]
+    try:
+        if args.input:
+            inputs = load_pricing_inputs(args.input)
+            results = price_batch(inputs, workers=args.workers)
+            print("=== Bond Pricing Summary ===")
+            _print_pricing_table(results)
+            output_payload["results"] = [r.model_dump(mode="json") for r in results]
 
-        if args.verify_invariants:
-            inv = verify_runtime_invariants(inputs, results)
-            output_payload["invariants"] = inv
-            print(f"\nInvariants: {inv['status']} ({inv['checked_bonds']} bonds, sha256={inv['sha256'][:16]}...)")
+            if args.verify_invariants:
+                inv = verify_runtime_invariants(inputs, results)
+                output_payload["invariants"] = inv
+                print(
+                    f"\nInvariants: {inv['status']} ({inv['checked_bonds']} bonds, sha256={inv['sha256'][:16]}...)"
+                )
 
-    if args.bench:
-        bench_seq = run_benchmark(args.bench_count, workers=1)
-        cpu_workers = min(4, os.cpu_count() or 1)
-        bench_par = run_benchmark(args.bench_count, workers=cpu_workers) if cpu_workers > 1 else None
-        output_payload["benchmark_seq"] = bench_seq
-        if bench_par:
-            if bench_seq["sha256"] != bench_par["sha256"]:
-                raise AssertionError("Parallel benchmark digest mismatch vs sequential!")
-            output_payload["benchmark_parallel"] = bench_par
+        if args.bench:
+            bench_seq = run_benchmark(args.bench_count, workers=1)
+            cpu_workers = min(4, os.cpu_count() or 1)
+            bench_par = run_benchmark(args.bench_count, workers=cpu_workers) if cpu_workers > 1 else None
+            output_payload["benchmark_seq"] = bench_seq
+            if bench_par:
+                if bench_seq["sha256"] != bench_par["sha256"]:
+                    raise AssertionError("Parallel benchmark digest mismatch vs sequential!")
+                output_payload["benchmark_parallel"] = bench_par
 
-        print("\n=== Benchmark Summary ===")
-        print(
-            f"Sequential ({bench_seq['count']} bonds): {bench_seq['elapsed_sec']}s | "
-            f"{bench_seq['throughput_bonds_per_sec']} bonds/sec | "
-            f"p50={bench_seq['p50_us']}us p95={bench_seq['p95_us']}us p99={bench_seq['p99_us']}us"
-        )
-        if bench_par:
+            print("\n=== Benchmark Summary ===")
             print(
-                f"Parallel ({bench_par['workers']} workers): {bench_par['elapsed_sec']}s | "
-                f"{bench_par['throughput_bonds_per_sec']} bonds/sec | "
-                f"digest match=PASS"
+                f"Sequential ({bench_seq['count']} bonds): {bench_seq['elapsed_sec']}s | "
+                f"{bench_seq['throughput_bonds_per_sec']} bonds/sec | "
+                f"p50={bench_seq['p50_us']}us p95={bench_seq['p95_us']}us p99={bench_seq['p99_us']}us"
             )
+            if bench_par:
+                print(
+                    f"Parallel ({bench_par['workers']} workers): {bench_par['elapsed_sec']}s | "
+                    f"{bench_par['throughput_bonds_per_sec']} bonds/sec | "
+                    f"digest match=PASS"
+                )
 
-    if args.json_out:
-        args.json_out.write_text(json.dumps(output_payload, indent=2), encoding="utf-8")
+        if args.json_out:
+            args.json_out.write_text(json.dumps(output_payload, indent=2), encoding="utf-8")
+    except (OSError, json.JSONDecodeError, ValidationError, DomainError, ValueError, DecimalException, AssertionError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
 
     return 0
 

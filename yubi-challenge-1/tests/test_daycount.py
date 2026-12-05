@@ -58,3 +58,17 @@ def test_act_act_icma_regular_and_stub() -> None:
     )
     assert yf_stub == Decimal("90") / (Decimal("2") * Decimal("181"))
 
+
+def test_act_act_icma_day30_anchor_across_feb() -> None:
+    # Stepping backward across Feb from Aug 30 must land on Feb 28 and then Aug 30 (not Aug 31)
+    yf = year_fraction(
+        date(2024, 8, 30),
+        date(2025, 8, 30),
+        DayCountConvention.ACT_ACT_ICMA,
+        ref_start=date(2025, 8, 30),
+        ref_end=date(2026, 2, 28),
+        frequency=2,
+        eom=True,
+    )
+    assert yf == Decimal("1")
+

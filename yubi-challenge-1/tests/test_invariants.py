@@ -153,7 +153,7 @@ def test_determinism_across_shuffles_and_runs() -> None:
     inputs = [
         PricingInput(
             bond=BondTermSheet(
-                bond_id=f"DET-{i}",
+                bond_id=f"DET-{i:03d}",
                 face_value=Decimal("100"),
                 coupon_rate=Decimal("0.04") + Decimal("0.005") * (i % 5),
                 coupon_frequency=2,
@@ -166,10 +166,11 @@ def test_determinism_across_shuffles_and_runs() -> None:
                 flat_yield=Decimal("0.045"),
             ),
         )
-        for i in range(20)
+        for i in range(80)
     ]
     d1 = _canonical_digest(price_batch(inputs, workers=1))
     shuffled = list(inputs)
     random.Random(123).shuffle(shuffled)
     d2 = _canonical_digest(price_batch(shuffled, workers=1))
-    assert d1 == d2
+    d4 = _canonical_digest(price_batch(shuffled, workers=4))
+    assert d1 == d2 == d4

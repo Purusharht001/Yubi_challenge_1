@@ -1,18 +1,38 @@
-import { renderCashFlowChart, renderElasticityChart } from "./charts.js?v=3";
+import "./index.css";
+import { renderCashFlowChart, renderElasticityChart } from "./charts.js";
 
 const $ = (id) => document.getElementById(id);
 
 let sampleCache = [];
 
 function apiUrl(path) {
-  return `${$("apiBaseInput").value.replace(/\/+$/, "")}${path}`;
+  const base = $("apiBaseInput").value.trim().replace(/\/+$/, "");
+  return base ? `${base}${path}` : path;
 }
 
 function fmt(val, digits = 4) {
   if (val === null || val === undefined) return "—";
   const num = Number(val);
-  return Number.isFinite(num) ? num.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits }) : String(val);
+  return Number.isFinite(num)
+    ? num.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    : String(val);
 }
+
+// Theme management (Light paper-white default / Dark espresso-obsidian)
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.classList.toggle("dark", isDark);
+  $("themeToggleBtn").textContent = isDark ? "Light Mode" : "Dark Mode";
+  localStorage.setItem("yubi-theme", theme);
+}
+
+const savedTheme = localStorage.getItem("yubi-theme") || "light";
+applyTheme(savedTheme);
+
+$("themeToggleBtn").addEventListener("click", () => {
+  const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+  applyTheme(next);
+});
 
 async function checkHealth() {
   const badge = $("healthBadge");
@@ -20,10 +40,12 @@ async function checkHealth() {
     const res = await fetch(apiUrl("/api/health"));
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    badge.className = "badge badge-ok";
+    badge.className =
+      "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-accent text-accent-foreground shadow-2xs";
     badge.textContent = `Connected • prec=${data.precision}`;
-  } catch (err) {
-    badge.className = "badge badge-err";
+  } catch {
+    badge.className =
+      "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-destructive text-destructive-foreground shadow-2xs";
     badge.textContent = "API Offline";
   }
 }
@@ -126,14 +148,17 @@ function renderPricingResult(result, accountingOk, elasticityInput) {
   $("kpiClean").textContent = fmt(result.clean_price, 4);
   $("kpiAccrued").textContent = fmt(result.accrued_interest, 4);
   $("kpiDirty").textContent = fmt(result.dirty_price, 4);
-  $("kpiYtm").textContent = result.yield_to_maturity !== null ? `${(Number(result.yield_to_maturity) * 100).toFixed(4)}%` : "N/A";
+  $("kpiYtm").textContent =
+    result.yield_to_maturity !== null ? `${(Number(result.yield_to_maturity) * 100).toFixed(4)}%` : "N/A";
   $("kpiMacDur").textContent = fmt(result.risk.macaulay_duration, 4);
   $("kpiModDur").textContent = fmt(result.risk.modified_duration, 4);
   $("kpiDv01").textContent = fmt(result.risk.dv01, 5);
   $("kpiConv").textContent = fmt(result.risk.convexity, 3);
 
   const badge = $("accountingBadge");
-  badge.className = accountingOk ? "badge badge-ok" : "badge badge-err";
+  badge.className = accountingOk
+    ? "inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-accent text-accent-foreground"
+    : "inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-destructive text-destructive-foreground";
   badge.textContent = accountingOk ? "Identity: Clean + Accrued == Dirty" : "Identity Mismatch";
 
   const elCard = $("elasticityCard");
@@ -142,7 +167,10 @@ function renderPricingResult(result, accountingOk, elasticityInput) {
     $("elQty").textContent = fmt(result.elasticity.demanded_quantity, 0);
     $("elShift").textContent = `${fmt(result.elasticity.demand_shift, 0)} (${fmt(result.elasticity.demand_shift_pct, 2)}%)`;
     $("elClearPrice").textContent = fmt(result.elasticity.clearing_price, 4);
-    $("elClearYtm").textContent = result.elasticity.clearing_yield !== null ? `${(Number(result.elasticity.clearing_yield) * 100).toFixed(4)}%` : "—";
+    $("elClearYtm").textContent =
+      result.elasticity.clearing_yield !== null
+        ? `${(Number(result.elasticity.clearing_yield) * 100).toFixed(4)}%`
+        : "—";
     renderElasticityChart($("elasticityChart"), elasticityInput, result.elasticity);
   } else {
     elCard.classList.add("hidden");
@@ -153,15 +181,15 @@ function renderPricingResult(result, accountingOk, elasticityInput) {
   $("cashFlowTbody").innerHTML = result.cash_flows
     .map(
       (cf) => `
-      <tr>
-        <td>${cf.period_index}</td>
-        <td>${cf.payment_date}</td>
-        <td>${fmt(cf.notional_start, 2)}</td>
-        <td>${fmt(cf.coupon_amount, 4)}</td>
-        <td>${fmt(cf.principal_amount, 2)}</td>
-        <td>${fmt(cf.total_cash_flow, 4)}</td>
-        <td>${fmt(cf.discount_factor, 6)}</td>
-        <td>${fmt(cf.present_value, 4)}</td>
+      <tr class="border-b border-border/70 last:border-b-0 hover:bg-muted/50 transition-colors">
+        <td class="py-2.5 px-3 text-left">${cf.period_index}</td>
+        <td class="py-2.5 px-3 text-left">${cf.payment_date}</td>
+        <td class="py-2.5 px-3 text-right">${fmt(cf.notional_start, 2)}</td>
+        <td class="py-2.5 px-3 text-right">${fmt(cf.coupon_amount, 4)}</td>
+        <td class="py-2.5 px-3 text-right">${fmt(cf.principal_amount, 2)}</td>
+        <td class="py-2.5 px-3 text-right font-medium">${fmt(cf.total_cash_flow, 4)}</td>
+        <td class="py-2.5 px-3 text-right text-muted-foreground">${fmt(cf.discount_factor, 6)}</td>
+        <td class="py-2.5 px-3 text-right font-semibold">${fmt(cf.present_value, 4)}</td>
       </tr>`
     )
     .join("");
@@ -197,11 +225,13 @@ async function loadSamples() {
     sampleCache = data.samples || [];
 
     const sel = $("samplePresetSelect");
-    sel.innerHTML = `<option value="">Load Sample Bond...</option>` + sampleCache.map((s, i) => `<option value="${i}">${s.input.bond.bond_id}</option>`).join("");
+    sel.innerHTML =
+      `<option value="">Load Sample Bond...</option>` +
+      sampleCache.map((s, i) => `<option value="${i}">${s.input.bond.bond_id}</option>`).join("");
 
     $("batchMeta").innerHTML = `
-      <span class="badge badge-ok">Invariants: ${data.invariants.status} (${data.invariants.checked_bonds} bonds)</span>
-      <span>SHA-256: <code>${data.invariants.sha256.slice(0, 20)}...</code></span>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-accent text-accent-foreground">Invariants: ${data.invariants.status} (${data.invariants.checked_bonds} bonds)</span>
+      <span class="font-mono text-xs text-muted-foreground tabular-nums">SHA-256: ${data.invariants.sha256.slice(0, 20)}...</span>
     `;
 
     $("portfolioTbody").innerHTML = sampleCache
@@ -209,22 +239,22 @@ async function loadSamples() {
         const ytm = r.yield_to_maturity !== null ? `${(Number(r.yield_to_maturity) * 100).toFixed(4)}%` : "N/A";
         const clearP = r.elasticity?.clearing_price ? fmt(r.elasticity.clearing_price, 4) : "—";
         return `
-          <tr>
-            <td>${r.bond_id}</td>
-            <td>${r.pricing_mode}</td>
-            <td>${fmt(r.clean_price, 4)}</td>
-            <td>${fmt(r.accrued_interest, 4)}</td>
-            <td>${fmt(r.dirty_price, 4)}</td>
-            <td>${ytm}</td>
-            <td>${fmt(r.risk.modified_duration, 4)}</td>
-            <td>${fmt(r.risk.dv01, 5)}</td>
-            <td>${fmt(r.risk.convexity, 3)}</td>
-            <td>${clearP}</td>
+          <tr class="border-b border-border/70 last:border-b-0 hover:bg-muted/50 transition-colors">
+            <td class="py-2.5 px-3 text-left font-medium">${r.bond_id}</td>
+            <td class="py-2.5 px-3 text-left text-muted-foreground">${r.pricing_mode}</td>
+            <td class="py-2.5 px-3 text-right">${fmt(r.clean_price, 4)}</td>
+            <td class="py-2.5 px-3 text-right">${fmt(r.accrued_interest, 4)}</td>
+            <td class="py-2.5 px-3 text-right">${fmt(r.dirty_price, 4)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold">${ytm}</td>
+            <td class="py-2.5 px-3 text-right">${fmt(r.risk.modified_duration, 4)}</td>
+            <td class="py-2.5 px-3 text-right">${fmt(r.risk.dv01, 5)}</td>
+            <td class="py-2.5 px-3 text-right">${fmt(r.risk.convexity, 3)}</td>
+            <td class="py-2.5 px-3 text-right">${clearP}</td>
           </tr>`;
       })
       .join("");
   } catch (err) {
-    $("batchMeta").innerHTML = `<span class="badge badge-err">Failed to load samples: ${err.message}</span>`;
+    $("batchMeta").innerHTML = `<span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-destructive text-destructive-foreground">Failed to load samples: ${err.message}</span>`;
   }
 }
 
@@ -262,13 +292,16 @@ async function runBench() {
   }
 }
 
-// Wire navigation tabs
-document.querySelectorAll(".tab").forEach((btn) => {
+document.querySelectorAll("[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-    btn.classList.add("active");
-    $(`tab-${btn.dataset.tab}`).classList.add("active");
+    document.querySelectorAll("[data-tab]").forEach((t) => {
+      t.classList.remove("bg-primary", "text-primary-foreground", "shadow-2xs");
+      t.classList.add("text-muted-foreground");
+    });
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+    btn.classList.add("bg-primary", "text-primary-foreground", "shadow-2xs");
+    btn.classList.remove("text-muted-foreground");
+    $(`tab-${btn.dataset.tab}`).classList.remove("hidden");
   });
 });
 
@@ -290,7 +323,6 @@ $("samplePresetSelect").addEventListener("change", (e) => {
   }
 });
 
-// Initial boot
 syncModeVisibility();
 checkHealth();
 loadSamples();

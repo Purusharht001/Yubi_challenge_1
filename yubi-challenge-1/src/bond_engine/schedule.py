@@ -155,6 +155,7 @@ def build_schedule(term: BondTermSheet, ctx: Context | None = None) -> tuple[Sch
 
     # Map custom amortization amounts to periods by matching unadjusted or payment date
     amort_by_date: dict[date, Decimal] = {}
+    matched_amort_dates: set[date] = set()
     if term.amortization_schedule:
         for step in term.amortization_schedule:
             amort_by_date[step.payment_date] = step.principal_payment
@@ -196,13 +197,19 @@ def build_schedule(term: BondTermSheet, ctx: Context | None = None) -> tuple[Sch
             coupon = c.multiply(c.multiply(remaining_notional, term.coupon_rate), alpha)
 
         if idx == n_periods:
+            if u_end in amort_by_date:
+                matched_amort_dates.add(u_end)
+            if pay_date in amort_by_date:
+                matched_amort_dates.add(pay_date)
             principal = remaining_notional
         elif term.equal_amortization:
             principal = equal_step
         elif u_end in amort_by_date:
             principal = amort_by_date[u_end]
+            matched_amort_dates.add(u_end)
         elif pay_date in amort_by_date:
             principal = amort_by_date[pay_date]
+            matched_amort_dates.add(pay_date)
         else:
             principal = Decimal("0")
 
@@ -224,6 +231,13 @@ def build_schedule(term: BondTermSheet, ctx: Context | None = None) -> tuple[Sch
             )
         )
         remaining_notional = c.subtract(remaining_notional, principal)
+
+    unmatched = set(amort_by_date.keys()) - matched_amort_dates
+    if unmatched:
+        raise ValueError(
+            f"Amortization schedule date(s) {[d.isoformat() for d in sorted(unmatched)]} "
+            "do not match any scheduled coupon or payment date."
+        )
 
     return tuple(periods)
 

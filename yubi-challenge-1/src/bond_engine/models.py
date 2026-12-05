@@ -18,11 +18,16 @@ def parse_decimal(value: Any) -> Decimal:
     if isinstance(value, Decimal):
         if not value.is_finite():
             raise ValueError("Non-finite Decimal (NaN/Inf) is not allowed.")
+        if value != Decimal("0") and abs(value.adjusted()) > 10000:
+            raise ValueError("Decimal magnitude/exponent exceeds safe domain (|exp| <= 10000).")
         return value
     if isinstance(value, float):
         if not math.isfinite(value):
             raise ValueError("Non-finite float (NaN/Inf) is not allowed.")
-        return Decimal(str(value))
+        dec = Decimal(str(value))
+        if dec != Decimal("0") and abs(dec.adjusted()) > 10000:
+            raise ValueError("Decimal magnitude/exponent exceeds safe domain (|exp| <= 10000).")
+        return dec
     if isinstance(value, (int, str)):
         raw = str(value).strip()
         if not raw:
@@ -33,6 +38,8 @@ def parse_decimal(value: Any) -> Decimal:
             raise ValueError(f"Invalid Decimal literal: {value!r}") from exc
         if not dec.is_finite():
             raise ValueError("Non-finite Decimal (NaN/Inf) is not allowed.")
+        if dec != Decimal("0") and abs(dec.adjusted()) > 10000:
+            raise ValueError("Decimal magnitude/exponent exceeds safe domain (|exp| <= 10000).")
         return dec
     raise ValueError(f"Unsupported type for Decimal conversion: {type(value).__name__}")
 
@@ -114,6 +121,8 @@ class BondTermSheet(BaseModel):
             raise ValueError("Zero-coupon bond (frequency=0) must have coupon_rate == 0.")
         if self.maturity_date <= self.issue_date:
             raise ValueError("maturity_date must be strictly after issue_date.")
+        if (self.maturity_date - self.issue_date).days > 73050:
+            raise ValueError("Bond tenor cannot exceed 200 years.")
         if self.first_coupon_date is not None:
             if not (self.issue_date < self.first_coupon_date <= self.maturity_date):
                 raise ValueError("first_coupon_date must lie in (issue_date, maturity_date].")
@@ -153,8 +162,8 @@ class YieldCurvePoint(BaseModel):
     def _validate_point(self) -> YieldCurvePoint:
         if self.tenor_years <= Decimal("0"):
             raise ValueError("tenor_years must be > 0.")
-        if self.zero_rate <= Decimal("-1"):
-            raise ValueError("zero_rate must be > -1.")
+        if self.zero_rate <= Decimal("-1") or self.zero_rate > Decimal("100"):
+            raise ValueError("zero_rate must lie in (-1, 100].")
         return self
 
 
@@ -172,9 +181,13 @@ class MarketData(BaseModel):
 
     @model_validator(mode="after")
     def _validate_market(self) -> MarketData:
+        if self.credit_spread < Decimal("-0.99") or self.credit_spread > Decimal("100"):
+            raise ValueError("credit_spread must lie in [-0.99, 100].")
         if self.pricing_mode == PricingMode.FLAT_YIELD:
             if self.flat_yield is None:
                 raise ValueError("flat_yield is required when pricing_mode is FLAT_YIELD.")
+            if self.flat_yield > Decimal("100"):
+                raise ValueError("flat_yield must be <= 100 (10,000%).")
         elif self.pricing_mode == PricingMode.ZERO_CURVE:
             if not self.yield_curve:
                 raise ValueError("yield_curve is required when pricing_mode is ZERO_CURVE.")
@@ -204,8 +217,8 @@ class ElasticityParams(BaseModel):
             raise ValueError("base_price must be > 0.")
         if self.base_demand < Decimal("0"):
             raise ValueError("base_demand must be >= 0.")
-        if self.elasticity >= Decimal("0"):
-            raise ValueError("elasticity must be strictly negative (< 0) for downward-sloping demand.")
+        if self.elasticity >= Decimal("0") or self.elasticity < Decimal("-1000"):
+            raise ValueError("elasticity must lie in [-1000, 0) for downward-sloping demand.")
         if self.target_demand is not None:
             if self.target_demand <= Decimal("0"):
                 raise ValueError("target_demand must be > 0.")

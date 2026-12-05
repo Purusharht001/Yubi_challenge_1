@@ -51,12 +51,12 @@ def _act_act_isda(start: date, end: date, ctx: Context) -> Decimal:
     return total
 
 
-def _add_months_raw(anchor: date, months: int, eom: bool) -> date:
+def _add_months_from_anchor(anchor: date, months: int, eom: bool, anchor_is_eom: bool) -> date:
     total_months = (anchor.year * 12 + (anchor.month - 1)) + months
     year, month_idx = divmod(total_months, 12)
     month = month_idx + 1
     last_day = calendar.monthrange(year, month)[1]
-    if eom and anchor.day == calendar.monthrange(anchor.year, anchor.month)[1]:
+    if eom and anchor_is_eom:
         day = last_day
     else:
         day = min(anchor.day, last_day)
@@ -80,19 +80,21 @@ def _act_act_icma(
         denom = ctx.multiply(Decimal(frequency), Decimal((ref_end - ref_start).days))
         return ctx.divide(Decimal((end - start).days), denom)
 
-    # Multi-period or stub-spanning ICMA Rule 251: step quasi-coupon periods from ref_start or start
+    # Multi-period or stub-spanning ICMA Rule 251: step from original anchor preserving anchor_is_eom
     anchor = ref_start if ref_start is not None else start
+    anchor_is_eom = anchor.day == calendar.monthrange(anchor.year, anchor.month)[1]
+
+    k = 0
+    while _add_months_from_anchor(anchor, k * months_step, eom, anchor_is_eom) > start:
+        k -= 1
+
     cur = start
     total = Decimal("0")
-    # Walk backward if start < anchor
-    q_start = anchor
-    while q_start > start:
-        q_start = _add_months_raw(q_start, -months_step, eom)
-
     while cur < end:
-        q_end = _add_months_raw(q_start, months_step, eom)
+        q_start = _add_months_from_anchor(anchor, k * months_step, eom, anchor_is_eom)
+        q_end = _add_months_from_anchor(anchor, (k + 1) * months_step, eom, anchor_is_eom)
+        k += 1
         if q_end <= cur:
-            q_start = q_end
             continue
         seg_end = end if end < q_end else q_end
         overlap_days = (seg_end - cur).days
@@ -100,7 +102,6 @@ def _act_act_icma(
         denom = ctx.multiply(Decimal(frequency), Decimal(ref_days))
         total = ctx.add(total, ctx.divide(Decimal(overlap_days), denom))
         cur = seg_end
-        q_start = q_end
     return total
 
 

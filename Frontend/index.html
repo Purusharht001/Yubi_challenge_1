@@ -4,58 +4,123 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Yubi High-Precision Bond Pricing Engine</title>
-  <link rel="stylesheet" href="./styles.css?v=2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark">Y</div>
-      <div>
-        <h1>Yubi Bond Pricing Engine</h1>
-        <p class="subtitle">28-Digit Decimal Valuation • Hybrid YTM • Risk &amp; Elasticity Workbench</p>
+<body class="min-h-screen bg-background text-foreground">
+  <!-- Editorial Top Bar -->
+  <header class="sticky top-0 z-20 border-b border-border bg-card/90 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-6 py-4 flex items-center justify-between gap-4 flex-wrap">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-accent text-accent-foreground font-serif font-bold text-lg grid place-items-center shadow-sm">
+          Y
+        </div>
+        <div>
+          <h1 class="font-serif text-lg font-semibold tracking-tight leading-tight">
+            Yubi Fixed-Income Valuation Desk
+          </h1>
+          <p class="text-xs text-muted-foreground">
+            28-Digit Decimal Precision • Hybrid YTM • Risk &amp; Elasticity Workbench
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 flex-wrap">
+        <label class="flex items-center gap-2 text-xs text-muted-foreground">
+          <span class="uppercase tracking-wider font-medium">API</span>
+          <input
+            id="apiBaseInput"
+            type="text"
+            value=""
+            placeholder="/api (Vite proxy)"
+            class="w-40 rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+        </label>
+        <span id="healthBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+          Connecting...
+        </span>
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="rounded-full border border-border bg-secondary text-secondary-foreground px-3.5 py-1.5 text-xs font-semibold hover:bg-muted transition-colors cursor-pointer"
+        >
+          Dark Mode
+        </button>
       </div>
     </div>
-    <div class="topbar-controls">
-      <label class="api-label">
-        API
-        <input id="apiBaseInput" type="text" value="http://127.0.0.1:8000" />
-      </label>
-      <div id="healthBadge" class="badge badge-muted">Connecting...</div>
+
+    <!-- Segmented Navigation -->
+    <div class="max-w-[1440px] mx-auto px-6 pb-3 flex items-center gap-2">
+      <button
+        data-tab="pricer"
+        class="px-4 py-1.5 rounded-full text-xs font-semibold bg-primary text-primary-foreground shadow-2xs transition-all cursor-pointer"
+      >
+        Single Bond Pricer
+      </button>
+      <button
+        data-tab="portfolio"
+        class="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+      >
+        Sample Portfolio &amp; Batch
+      </button>
+      <button
+        data-tab="benchmark"
+        class="px-4 py-1.5 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+      >
+        10k Throughput Benchmark
+      </button>
     </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="pricer">Single Bond Pricer</button>
-    <button class="tab" data-tab="portfolio">Sample Portfolio &amp; Batch</button>
-    <button class="tab" data-tab="benchmark">10k Throughput Benchmark</button>
-  </nav>
-
-  <main class="container">
+  <main class="max-w-[1440px] mx-auto px-6 py-6">
     <!-- TAB 1: SINGLE BOND PRICER -->
-    <section id="tab-pricer" class="tab-panel active">
-      <div class="grid-2col">
-        <!-- LEFT: INPUT FORM -->
-        <div class="card">
-          <div class="card-header">
-            <h2>Term Sheet &amp; Market Inputs</h2>
-            <div class="preset-row">
-              <select id="samplePresetSelect">
+    <section id="tab-pricer" class="tab-panel">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- LEFT COLUMN: TERM SHEET & MARKET INPUTS -->
+        <div class="xl:col-span-5 rounded-[var(--radius)] border border-border bg-card text-card-foreground p-6 shadow-sm">
+          <div class="flex items-center justify-between gap-3 mb-5 flex-wrap">
+            <h2 class="font-serif text-base font-semibold">Term Sheet &amp; Market Inputs</h2>
+            <div class="flex items-center gap-2">
+              <select
+                id="samplePresetSelect"
+                class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-sans text-xs text-foreground"
+              >
                 <option value="">Load Sample Bond...</option>
               </select>
-              <button id="priceBtn" class="btn btn-primary">Price Bond</button>
+              <button
+                id="priceBtn"
+                type="button"
+                class="rounded-lg bg-accent text-accent-foreground px-4 py-1.5 text-xs font-semibold shadow-xs hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                Price Bond
+              </button>
             </div>
           </div>
 
-          <div id="formError" class="alert alert-error hidden"></div>
+          <div id="formError" class="hidden mb-4 rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive"></div>
 
-          <div class="form-section">
-            <h3>Bond Term Sheet</h3>
-            <div class="form-grid">
-              <label>Bond ID <input id="bondId" type="text" value="UST-5Y-FIXED" /></label>
-              <label>Face Value <input id="faceValue" type="text" value="100" /></label>
-              <label>Coupon Rate (dec) <input id="couponRate" type="text" value="0.045" /></label>
-              <label>Frequency
-                <select id="couponFreq">
+          <!-- Term Sheet -->
+          <div class="border-t border-border pt-4 mt-4">
+            <h3 class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+              Bond Term Sheet
+            </h3>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Bond ID
+                <input id="bondId" type="text" value="UST-5Y-FIXED" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground" />
+              </label>
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Face Value
+                <input id="faceValue" type="text" value="100" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground tabular-nums" />
+              </label>
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Coupon Rate (dec)
+                <input id="couponRate" type="text" value="0.045" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground tabular-nums" />
+              </label>
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Frequency
+                <select id="couponFreq" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground">
                   <option value="0">0 (Zero-Coupon)</option>
                   <option value="1">1 (Annual)</option>
                   <option value="2" selected>2 (Semi-Annual)</option>
@@ -63,10 +128,17 @@
                   <option value="12">12 (Monthly)</option>
                 </select>
               </label>
-              <label>Issue Date <input id="issueDate" type="date" value="2024-05-15" /></label>
-              <label>Maturity Date <input id="maturityDate" type="date" value="2029-05-15" /></label>
-              <label>Day Count
-                <select id="dayCount">
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Issue Date
+                <input id="issueDate" type="date" value="2024-05-15" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground" />
+              </label>
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Maturity Date
+                <input id="maturityDate" type="date" value="2029-05-15" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground" />
+              </label>
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Day Count
+                <select id="dayCount" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground">
                   <option value="ACT/ACT_ICMA" selected>ACT/ACT_ICMA</option>
                   <option value="ACT/ACT_ISDA">ACT/ACT_ISDA</option>
                   <option value="30/360">30/360 (US)</option>
@@ -75,161 +147,209 @@
                   <option value="ACT/365F">ACT/365F</option>
                 </select>
               </label>
-              <label>Business Day Conv
-                <select id="bdc">
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Business Day Conv
+                <select id="bdc" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground">
                   <option value="UNADJUSTED" selected>UNADJUSTED</option>
                   <option value="FOLLOWING">FOLLOWING</option>
                   <option value="MODIFIED_FOLLOWING">MODIFIED_FOLLOWING</option>
                   <option value="PRECEDING">PRECEDING</option>
                 </select>
               </label>
-              <label>First Coupon (opt) <input id="firstCouponDate" type="date" /></label>
-              <label>Penultimate (opt) <input id="penultimateCouponDate" type="date" /></label>
-              <label class="checkbox-label">
-                <input id="endOfMonth" type="checkbox" checked /> End-of-Month (EOM)
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                First Coupon (opt)
+                <input id="firstCouponDate" type="date" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground" />
               </label>
-              <label class="checkbox-label">
-                <input id="equalAmort" type="checkbox" /> Equal Amortization
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Penultimate (opt)
+                <input id="penultimateCouponDate" type="date" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground" />
+              </label>
+              <label class="flex items-center gap-2 text-xs text-foreground pt-1 cursor-pointer">
+                <input id="endOfMonth" type="checkbox" checked class="accent-accent w-4 h-4" /> End-of-Month (EOM)
+              </label>
+              <label class="flex items-center gap-2 text-xs text-foreground pt-1 cursor-pointer">
+                <input id="equalAmort" type="checkbox" class="accent-accent w-4 h-4" /> Equal Amortization
               </label>
             </div>
           </div>
 
-          <div class="form-section">
-            <h3>Market Data</h3>
-            <div class="form-grid">
-              <label>Settlement Date <input id="settlementDate" type="date" value="2026-08-17" /></label>
-              <label>Pricing Mode
-                <select id="pricingMode">
+          <!-- Market Data -->
+          <div class="border-t border-border pt-4 mt-4">
+            <h3 class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+              Market Data
+            </h3>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Settlement Date
+                <input id="settlementDate" type="date" value="2026-08-17" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground" />
+              </label>
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Pricing Mode
+                <select id="pricingMode" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground">
                   <option value="FLAT_YIELD" selected>FLAT_YIELD</option>
                   <option value="ZERO_CURVE">ZERO_CURVE</option>
                   <option value="SOLVE_YTM">SOLVE_YTM</option>
                 </select>
               </label>
-              <label id="flatYieldGroup">Flat Yield (dec) <input id="flatYield" type="text" value="0.0425" /></label>
-              <label>Credit Spread (dec) <input id="creditSpread" type="text" value="0" /></label>
-              <label id="obsPriceGroup" class="hidden">Observed Price <input id="observedPrice" type="text" value="98.50" /></label>
-              <label id="obsTypeGroup" class="hidden">Observed Type
-                <select id="observedPriceType">
+              <label id="flatYieldGroup" class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Flat Yield (dec)
+                <input id="flatYield" type="text" value="0.0425" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground tabular-nums" />
+              </label>
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Credit Spread (dec)
+                <input id="creditSpread" type="text" value="0" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground tabular-nums" />
+              </label>
+              <label id="obsPriceGroup" class="hidden flex flex-col gap-1 text-xs text-muted-foreground">
+                Observed Price
+                <input id="observedPrice" type="text" value="98.50" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground tabular-nums" />
+              </label>
+              <label id="obsTypeGroup" class="hidden flex flex-col gap-1 text-xs text-muted-foreground">
+                Observed Type
+                <select id="observedPriceType" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground">
                   <option value="CLEAN" selected>CLEAN</option>
                   <option value="DIRTY">DIRTY</option>
                 </select>
               </label>
-              <label id="curveInterpGroup" class="hidden">Interpolation
-                <select id="curveInterp">
+              <label id="curveInterpGroup" class="hidden flex flex-col gap-1 text-xs text-muted-foreground col-span-2">
+                Interpolation
+                <select id="curveInterp" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground">
                   <option value="LOG_LINEAR_DF" selected>LOG_LINEAR_DF</option>
                   <option value="LINEAR_ZERO">LINEAR_ZERO</option>
                 </select>
               </label>
             </div>
-            <div id="curvePointsGroup" class="hidden" style="margin-top: 0.75rem;">
-              <label>Zero Curve JSON `[{"tenor_years": "1.0", "zero_rate": "0.041"}, ...]`
-                <textarea id="yieldCurveJson" rows="3">[{"tenor_years":"0.5","zero_rate":"0.039"},{"tenor_years":"1.0","zero_rate":"0.041"},{"tenor_years":"2.0","zero_rate":"0.043"},{"tenor_years":"5.0","zero_rate":"0.047"},{"tenor_years":"10.0","zero_rate":"0.051"}]</textarea>
+            <div id="curvePointsGroup" class="hidden mt-3">
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Zero Curve JSON
+                <textarea id="yieldCurveJson" rows="3" class="rounded-lg border border-border bg-input p-2.5 font-mono text-xs text-foreground">[{"tenor_years":"0.5","zero_rate":"0.039"},{"tenor_years":"1.0","zero_rate":"0.041"},{"tenor_years":"2.0","zero_rate":"0.043"},{"tenor_years":"5.0","zero_rate":"0.047"},{"tenor_years":"10.0","zero_rate":"0.051"}]</textarea>
               </label>
             </div>
           </div>
 
-          <div class="form-section">
-            <div class="section-row">
-              <h3>Price Elasticity &amp; Clearing (Optional)</h3>
-              <label class="checkbox-label">
-                <input id="enableElasticity" type="checkbox" checked /> Enable
+          <!-- Elasticity -->
+          <div class="border-t border-border pt-4 mt-4">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                Price Elasticity &amp; Clearing
+              </h3>
+              <label class="flex items-center gap-2 text-xs text-foreground cursor-pointer">
+                <input id="enableElasticity" type="checkbox" checked class="accent-accent w-4 h-4" /> Enable
               </label>
             </div>
-            <div id="elasticityFields" class="form-grid">
-              <label>Base Price (P0) <input id="elBasePrice" type="text" value="100" /></label>
-              <label>Base Demand (Q0) <input id="elBaseDemand" type="text" value="5000000" /></label>
-              <label>Elasticity (&epsilon; &lt; 0) <input id="elEpsilon" type="text" value="-1.40" /></label>
-              <label>Target Demand (opt) <input id="elTargetDemand" type="text" value="5500000" /></label>
+            <div id="elasticityFields" class="grid grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Base Price (P0)
+                <input id="elBasePrice" type="text" value="100" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground tabular-nums" />
+              </label>
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Base Demand (Q0)
+                <input id="elBaseDemand" type="text" value="5000000" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground tabular-nums" />
+              </label>
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Elasticity (&epsilon; &lt; 0)
+                <input id="elEpsilon" type="text" value="-1.40" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground tabular-nums" />
+              </label>
+              <label class="flex flex-col gap-1 text-xs text-muted-foreground">
+                Target Demand (opt)
+                <input id="elTargetDemand" type="text" value="5500000" class="rounded-lg border border-border bg-input px-2.5 py-1.5 font-mono text-xs text-foreground tabular-nums" />
+              </label>
             </div>
           </div>
         </div>
 
-        <!-- RIGHT: BENTO VALUATION OUTPUTS -->
-        <div class="stack">
-          <div class="card card-hero">
-            <div class="card-header">
-              <h2>Valuation &amp; Risk Bento</h2>
-              <span id="accountingBadge" class="badge badge-muted">Awaiting calculation</span>
+        <!-- RIGHT COLUMN: BENTO VALUATION & ANALYTICS -->
+        <div class="xl:col-span-7 flex flex-col gap-6">
+          <!-- Valuation & Risk Bento -->
+          <div class="rounded-[var(--radius)] border border-border bg-card text-card-foreground p-6 shadow-md">
+            <div class="flex items-center justify-between gap-3 mb-5 flex-wrap">
+              <div>
+                <h2 class="font-serif text-xl font-semibold tracking-tight">Valuation &amp; Risk Summary</h2>
+                <p class="text-xs text-muted-foreground mt-0.5">Exact 28-digit Decimal settlement accounting &amp; analytical sensitivities</p>
+              </div>
+              <span id="accountingBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+                Awaiting calculation
+              </span>
             </div>
-            <div class="kpi-grid kpi-grid-hero">
-              <div class="kpi kpi-featured">
-                <span class="kpi-label">Clean Price</span>
-                <span id="kpiClean" class="kpi-value">—</span>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+              <div class="rounded-2xl border border-primary/50 bg-secondary/60 p-4">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Clean Price</span>
+                <span id="kpiClean" class="block mt-1 font-mono text-xl font-bold tabular-nums">—</span>
               </div>
-              <div class="kpi">
-                <span class="kpi-label">Accrued Interest</span>
-                <span id="kpiAccrued" class="kpi-value">—</span>
+              <div class="rounded-2xl border border-border bg-muted/40 p-4">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Accrued Interest</span>
+                <span id="kpiAccrued" class="block mt-1 font-mono text-lg font-semibold tabular-nums">—</span>
               </div>
-              <div class="kpi kpi-featured">
-                <span class="kpi-label">Dirty Price</span>
-                <span id="kpiDirty" class="kpi-value">—</span>
+              <div class="rounded-2xl border border-primary/50 bg-secondary/60 p-4">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Dirty Price</span>
+                <span id="kpiDirty" class="block mt-1 font-mono text-xl font-bold tabular-nums">—</span>
               </div>
-              <div class="kpi kpi-featured">
-                <span class="kpi-label">YTM (%)</span>
-                <span id="kpiYtm" class="kpi-value accent">—</span>
+              <div class="rounded-2xl border border-accent/40 bg-sidebar-accent/50 p-4">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">YTM (%)</span>
+                <span id="kpiYtm" class="block mt-1 font-mono text-xl font-bold text-accent dark:text-primary tabular-nums">—</span>
               </div>
-              <div class="kpi">
-                <span class="kpi-label">Macaulay Dur</span>
-                <span id="kpiMacDur" class="kpi-value">—</span>
+              <div class="rounded-2xl border border-border bg-muted/40 p-3.5">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Macaulay Dur</span>
+                <span id="kpiMacDur" class="block mt-1 font-mono text-base font-semibold tabular-nums">—</span>
               </div>
-              <div class="kpi">
-                <span class="kpi-label">Modified Dur</span>
-                <span id="kpiModDur" class="kpi-value">—</span>
+              <div class="rounded-2xl border border-border bg-muted/40 p-3.5">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Modified Dur</span>
+                <span id="kpiModDur" class="block mt-1 font-mono text-base font-semibold tabular-nums">—</span>
               </div>
-              <div class="kpi">
-                <span class="kpi-label">DV01 (1bp)</span>
-                <span id="kpiDv01" class="kpi-value">—</span>
+              <div class="rounded-2xl border border-border bg-muted/40 p-3.5">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">DV01 (1bp)</span>
+                <span id="kpiDv01" class="block mt-1 font-mono text-base font-semibold tabular-nums">—</span>
               </div>
-              <div class="kpi">
-                <span class="kpi-label">Convexity</span>
-                <span id="kpiConv" class="kpi-value">—</span>
+              <div class="rounded-2xl border border-border bg-muted/40 p-3.5">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Convexity</span>
+                <span id="kpiConv" class="block mt-1 font-mono text-base font-semibold tabular-nums">—</span>
               </div>
             </div>
           </div>
 
-          <div id="elasticityCard" class="card">
-            <div class="card-header">
-              <h2>Price Elasticity &amp; Market Clearing</h2>
+          <!-- Elasticity Card -->
+          <div id="elasticityCard" class="rounded-[var(--radius)] border border-border bg-card text-card-foreground p-6 shadow-sm">
+            <h2 class="font-serif text-lg font-semibold mb-4">Price Elasticity &amp; Market Clearing</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+              <div class="rounded-2xl border border-border bg-muted/40 p-3.5">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Demanded Qty Q(P)</span>
+                <span id="elQty" class="block mt-1 font-mono text-base font-semibold tabular-nums">—</span>
+              </div>
+              <div class="rounded-2xl border border-border bg-muted/40 p-3.5">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Demand Shift</span>
+                <span id="elShift" class="block mt-1 font-mono text-sm font-semibold tabular-nums">—</span>
+              </div>
+              <div class="rounded-2xl border border-border bg-secondary/50 p-3.5">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Clearing Price P*</span>
+                <span id="elClearPrice" class="block mt-1 font-mono text-base font-bold tabular-nums">—</span>
+              </div>
+              <div class="rounded-2xl border border-border bg-secondary/50 p-3.5">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Clearing YTM (%)</span>
+                <span id="elClearYtm" class="block mt-1 font-mono text-base font-bold tabular-nums">—</span>
+              </div>
             </div>
-            <div class="kpi-grid">
-              <div class="kpi">
-                <span class="kpi-label">Demanded Qty Q(P)</span>
-                <span id="elQty" class="kpi-value">—</span>
-              </div>
-              <div class="kpi">
-                <span class="kpi-label">Demand Shift</span>
-                <span id="elShift" class="kpi-value">—</span>
-              </div>
-              <div class="kpi">
-                <span class="kpi-label">Clearing Price P*</span>
-                <span id="elClearPrice" class="kpi-value accent">—</span>
-              </div>
-              <div class="kpi">
-                <span class="kpi-label">Clearing YTM (%)</span>
-                <span id="elClearYtm" class="kpi-value accent">—</span>
-              </div>
-            </div>
-            <div id="elasticityChart" class="chart-box"></div>
+            <div id="elasticityChart" class="mt-4 rounded-2xl border border-border bg-muted/25 p-3"></div>
           </div>
 
-          <div class="card">
-            <div class="card-header">
-              <h2>Discounted Cash-Flow Breakdown</h2>
-              <span id="cfCountBadge" class="badge badge-muted">0 periods</span>
+          <!-- Cash-Flow Schedule Card -->
+          <div class="rounded-[var(--radius)] border border-border bg-card text-card-foreground p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-serif text-lg font-semibold">Discounted Cash-Flow Breakdown</h2>
+              <span id="cfCountBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono bg-muted text-muted-foreground">0 periods</span>
             </div>
-            <div id="cashFlowChart" class="chart-box"></div>
-            <div class="table-wrap">
-              <table>
-                <thead>
+            <div id="cashFlowChart" class="rounded-2xl border border-border bg-muted/25 p-3"></div>
+            <div class="mt-4 overflow-x-auto max-h-80 rounded-2xl border border-border">
+              <table class="w-full font-mono text-xs tabular-nums">
+                <thead class="sticky top-0 bg-muted text-muted-foreground uppercase text-[11px]">
                   <tr>
-                    <th>#</th>
-                    <th>Pay Date</th>
-                    <th>Notional</th>
-                    <th>Coupon</th>
-                    <th>Principal</th>
-                    <th>Total CF</th>
-                    <th>DF</th>
-                    <th>PV</th>
+                    <th class="py-2.5 px-3 text-left">#</th>
+                    <th class="py-2.5 px-3 text-left">Pay Date</th>
+                    <th class="py-2.5 px-3 text-right">Notional</th>
+                    <th class="py-2.5 px-3 text-right">Coupon</th>
+                    <th class="py-2.5 px-3 text-right">Principal</th>
+                    <th class="py-2.5 px-3 text-right">Total CF</th>
+                    <th class="py-2.5 px-3 text-right">DF</th>
+                    <th class="py-2.5 px-3 text-right">PV</th>
                   </tr>
                 </thead>
                 <tbody id="cashFlowTbody"></tbody>
@@ -240,30 +360,34 @@
       </div>
     </section>
 
-    <!-- TAB 2: PORTFOLIO BATCH -->
-    <section id="tab-portfolio" class="tab-panel">
-      <div class="card">
-        <div class="card-header">
-          <h2>Sample Portfolio &amp; Batch Invariant Verifier</h2>
-          <div class="preset-row">
-            <button id="loadSamplesBtn" class="btn btn-primary">Re-Run Sample Portfolio (8 Bonds)</button>
-          </div>
+    <!-- TAB 2: SAMPLE PORTFOLIO -->
+    <section id="tab-portfolio" class="tab-panel hidden">
+      <div class="rounded-[var(--radius)] border border-border bg-card text-card-foreground p-6 shadow-sm">
+        <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
+          <h2 class="font-serif text-xl font-semibold">Sample Portfolio &amp; Batch Invariant Verifier</h2>
+          <button
+            id="loadSamplesBtn"
+            type="button"
+            class="rounded-lg bg-accent text-accent-foreground px-4 py-1.5 text-xs font-semibold shadow-xs hover:opacity-90 cursor-pointer"
+          >
+            Re-Run Sample Portfolio (8 Bonds)
+          </button>
         </div>
-        <div id="batchMeta" class="meta-bar"></div>
-        <div class="table-wrap">
-          <table>
-            <thead>
+        <div id="batchMeta" class="flex items-center gap-3 flex-wrap mb-4"></div>
+        <div class="overflow-x-auto rounded-2xl border border-border">
+          <table class="w-full font-mono text-xs tabular-nums">
+            <thead class="bg-muted text-muted-foreground uppercase text-[11px]">
               <tr>
-                <th>Bond ID</th>
-                <th>Mode</th>
-                <th>Clean Price</th>
-                <th>Accrued</th>
-                <th>Dirty Price</th>
-                <th>YTM (%)</th>
-                <th>Mod Dur</th>
-                <th>DV01</th>
-                <th>Convexity</th>
-                <th>Clearing P*</th>
+                <th class="py-2.5 px-3 text-left">Bond ID</th>
+                <th class="py-2.5 px-3 text-left">Mode</th>
+                <th class="py-2.5 px-3 text-right">Clean Price</th>
+                <th class="py-2.5 px-3 text-right">Accrued</th>
+                <th class="py-2.5 px-3 text-right">Dirty Price</th>
+                <th class="py-2.5 px-3 text-right">YTM (%)</th>
+                <th class="py-2.5 px-3 text-right">Mod Dur</th>
+                <th class="py-2.5 px-3 text-right">DV01</th>
+                <th class="py-2.5 px-3 text-right">Convexity</th>
+                <th class="py-2.5 px-3 text-right">Clearing P*</th>
               </tr>
             </thead>
             <tbody id="portfolioTbody"></tbody>
@@ -273,39 +397,67 @@
     </section>
 
     <!-- TAB 3: BENCHMARK -->
-    <section id="tab-benchmark" class="tab-panel">
-      <div class="card">
-        <div class="card-header">
-          <h2>High-Throughput &amp; Tail-Latency Benchmark</h2>
-          <div class="preset-row">
-            <select id="benchCount">
+    <section id="tab-benchmark" class="tab-panel hidden">
+      <div class="rounded-[var(--radius)] border border-border bg-card text-card-foreground p-6 shadow-sm">
+        <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
+          <h2 class="font-serif text-xl font-semibold">High-Throughput &amp; Tail-Latency Benchmark</h2>
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="benchCount" class="rounded-lg border border-border bg-input px-3 py-1.5 font-mono text-xs">
               <option value="1000">1,000 bonds</option>
               <option value="5000">5,000 bonds</option>
               <option value="10000" selected>10,000 bonds</option>
             </select>
-            <select id="benchWorkers">
+            <select id="benchWorkers" class="rounded-lg border border-border bg-input px-3 py-1.5 font-mono text-xs">
               <option value="1" selected>1 worker (Sequential)</option>
               <option value="4">4 workers (Parallel)</option>
             </select>
-            <button id="runBenchBtn" class="btn btn-primary">Run Benchmark</button>
+            <button
+              id="runBenchBtn"
+              type="button"
+              class="rounded-lg bg-accent text-accent-foreground px-4 py-1.5 text-xs font-semibold shadow-xs hover:opacity-90 cursor-pointer"
+            >
+              Run Benchmark
+            </button>
           </div>
         </div>
-        <p class="muted">Synthesizes diverse fixed, zero-coupon, amortized, curve-priced, YTM-solved, and elasticity-enabled bonds with a 100-bond warmup excluded from latency percentiles.</p>
-        <div id="benchError" class="alert alert-error hidden"></div>
-        <div class="kpi-grid" style="margin-top: 1rem;">
-          <div class="kpi"><span class="kpi-label">Throughput</span><span id="benchThroughput" class="kpi-value accent">—</span></div>
-          <div class="kpi"><span class="kpi-label">Elapsed Time</span><span id="benchElapsed" class="kpi-value">—</span></div>
-          <div class="kpi"><span class="kpi-label">p50 Latency</span><span id="benchP50" class="kpi-value">—</span></div>
-          <div class="kpi"><span class="kpi-label">p95 Latency</span><span id="benchP95" class="kpi-value">—</span></div>
-          <div class="kpi"><span class="kpi-label">p99 Latency</span><span id="benchP99" class="kpi-value">—</span></div>
-          <div class="kpi"><span class="kpi-label">Mean Latency</span><span id="benchMean" class="kpi-value">—</span></div>
-          <div class="kpi" style="grid-column: span 2;"><span class="kpi-label">Canonical SHA-256 Digest</span><span id="benchSha" class="kpi-value mono-sm">—</span></div>
+        <p class="text-xs text-muted-foreground mb-5">
+          Synthesizes diverse fixed, zero-coupon, amortized, curve-priced, YTM-solved, and elasticity-enabled bonds with a 100-bond warmup excluded from latency percentiles.
+        </p>
+        <div id="benchError" class="hidden mb-4 rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive"></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <div class="rounded-2xl border border-primary/50 bg-secondary/60 p-4">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Throughput</span>
+            <span id="benchThroughput" class="block mt-1 font-mono text-xl font-bold tabular-nums">—</span>
+          </div>
+          <div class="rounded-2xl border border-border bg-muted/40 p-4">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Elapsed Time</span>
+            <span id="benchElapsed" class="block mt-1 font-mono text-xl font-bold tabular-nums">—</span>
+          </div>
+          <div class="rounded-2xl border border-border bg-muted/40 p-4">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">p50 Latency</span>
+            <span id="benchP50" class="block mt-1 font-mono text-lg font-semibold tabular-nums">—</span>
+          </div>
+          <div class="rounded-2xl border border-border bg-muted/40 p-4">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">p95 Latency</span>
+            <span id="benchP95" class="block mt-1 font-mono text-lg font-semibold tabular-nums">—</span>
+          </div>
+          <div class="rounded-2xl border border-border bg-muted/40 p-4">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">p99 Latency</span>
+            <span id="benchP99" class="block mt-1 font-mono text-lg font-semibold tabular-nums">—</span>
+          </div>
+          <div class="rounded-2xl border border-border bg-muted/40 p-4">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Mean Latency</span>
+            <span id="benchMean" class="block mt-1 font-mono text-lg font-semibold tabular-nums">—</span>
+          </div>
+          <div class="rounded-2xl border border-border bg-muted/40 p-4 col-span-2">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Canonical SHA-256 Digest</span>
+            <span id="benchSha" class="block mt-1 font-mono text-xs break-all tabular-nums">—</span>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <script type="module" src="./app.js?v=3"></script>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>
-

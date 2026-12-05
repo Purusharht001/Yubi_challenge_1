@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from decimal import DecimalException
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,6 +26,10 @@ from bond_engine.runner import (
 DEFAULT_SAMPLE_PATH = Path(__file__).resolve().parents[2] / "data" / "sample_bonds.json"
 
 
+MAX_BODY_BYTES = 10 * 1024 * 1024  # 10 MiB
+MAX_BATCH_SIZE = 10000
+
+
 class BondAPIHandler(BaseHTTPRequestHandler):
     """Thread-safe JSON API handler with CORS support."""
 
@@ -42,7 +47,13 @@ class BondAPIHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _read_json_body(self) -> Any:
-        length = int(self.headers.get("Content-Length", "0"))
+        raw_len = self.headers.get("Content-Length", "0")
+        try:
+            length = int(raw_len)
+        except ValueError as exc:
+            raise ValueError("Invalid Content-Length header.") from exc
+        if length < 0 or length > MAX_BODY_BYTES:
+            raise ValueError(f"Content-Length must be between 0 and {MAX_BODY_BYTES} bytes.")
         raw = self.rfile.read(length) if length > 0 else b"{}"
         return json.loads(raw.decode("utf-8"))
 
@@ -107,7 +118,7 @@ class BondAPIHandler(BaseHTTPRequestHandler):
                     HTTPStatus.UNPROCESSABLE_ENTITY,
                     {"error": "Validation failed", "details": exc.errors()},
                 )
-            except (DomainError, ValueError) as exc:
+            except (DomainError, ValueError, DecimalException) as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
 
@@ -116,6 +127,8 @@ class BondAPIHandler(BaseHTTPRequestHandler):
                 raw_items = payload.get("bonds", payload) if isinstance(payload, dict) else payload
                 if not isinstance(raw_items, list) or not raw_items:
                     raise ValueError("Expected non-empty list of bond inputs or {'bonds': [...]}.")
+                if len(raw_items) > MAX_BATCH_SIZE:
+                    raise ValueError(f"Batch size exceeds maximum limit of {MAX_BATCH_SIZE}.")
                 inputs = [PricingInput.model_validate(item) for item in raw_items]
                 results = price_batch(inputs, workers=1)
                 inv = verify_runtime_invariants(inputs, results)
@@ -131,7 +144,7 @@ class BondAPIHandler(BaseHTTPRequestHandler):
                     HTTPStatus.UNPROCESSABLE_ENTITY,
                     {"error": "Validation failed", "details": exc.errors()},
                 )
-            except (DomainError, ValueError, AssertionError) as exc:
+            except (DomainError, ValueError, AssertionError, DecimalException) as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             return
 

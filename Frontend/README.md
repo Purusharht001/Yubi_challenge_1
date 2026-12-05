@@ -1,6 +1,6 @@
-# Bond Pricing Engine — Frontend Workbench
+# Yubi Fixed-Income Valuation Desk — Frontend UI
 
-All UI assets live in `Frontend/` and connect to the Python backend (`yubi-challenge-1/src/bond_engine/api.py`) over REST/JSON.
+Editorial institutional fintech UI built with **Vite + Tailwind CSS v4** using the OKLCH design system (`Plus Jakarta Sans`, `Lora`, `IBM Plex Mono`).
 
 ## Run Locally
 
@@ -11,7 +11,7 @@ All UI assets live in `Frontend/` and connect to the Python backend (`yubi-chall
    ```
 2. **Start the Frontend** (from `Frontend/`):
    ```powershell
-   python -m http.server 3000
+   npm install
+   npm run dev
    ```
-3. Open `http://127.0.0.1:3000` in your browser.
-
+3. Open `http://localhost:3000` (Vite proxies `/api/*` to `http://127.0.0.1:8000`).

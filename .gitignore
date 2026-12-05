@@ -7,3 +7,7 @@ venv/
 *.egg-info/
 dist/
 build/
+node_modules/
+Frontend/dist/
+Frontend/node_modules/
+

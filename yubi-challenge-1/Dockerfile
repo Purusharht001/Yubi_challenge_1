@@ -13,4 +13,7 @@ COPY src ./src
 COPY data ./data
 COPY tests ./tests
 
+RUN useradd --create-home --shell /bin/bash appuser && chown -R appuser:appuser /app
+USER appuser
+
 CMD ["sh", "-c", "python -m pytest -v tests/ && python -m bond_engine.runner --input data/sample_bonds.json --verify-invariants --bench --bench-count 10000"]
