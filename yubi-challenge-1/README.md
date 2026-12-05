@@ -4,15 +4,7 @@ Deterministic, 28-digit `Decimal` fixed-income valuation, risk, and price-elasti
 
 ## Architecture Data Flow
 
-```text
-JSON / CLI Input (runner.py)
-  └─▶ Pydantic v2 Strict Validation (models.py, SafeDecimal)
-        └─▶ Cash-Flow Schedule & BDC/Calendar (schedule.py, daycount.py)
-              ├─▶ Flat Yield / Zero-Curve Discounting (curve.py)
-              ├─▶ Hybrid Newton-Raphson + Bisection YTM Solver (pricer.py)
-              ├─▶ Duration, DV01 & Convexity (risk.py)
-              └─▶ Constant-Elasticity Demand & Market Clearing (elasticity.py)
-```
+![Architecture Data Flow](../Architecture_diagram.drawio.png)
 
 ## Module Overview
 

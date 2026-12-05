@@ -20,6 +20,8 @@ A treasury desk submits JSON term sheets and market snapshots via CLI or REST AP
 `runner.py` exposes `--input`, `--verify-invariants`, `--bench`, `--workers`, and `--json-out`. Terminal output renders a fixed-width valuation table (`Bond ID`, `Mode`, `Clean`, `Accrued`, `Dirty`, `YTM%`, `ModDur`, `DV01`, `Conv`), invariant status with SHA-256 digest, and benchmark percentiles; `--json-out` emits full `PricingResult` JSON.
 
 ## 4. System Architecture & Technical Approach
+![Architecture Data Flow](../Architecture_diagram.drawio.png)
+
 The core is stateless and pure; every call instantiates an isolated `Context(prec=28, rounding=ROUND_HALF_EVEN)`.
 - **Day-Count & Curves:** Supports `30/360`, `30E/360`, `ACT/360`, `ACT/365F`, `ACT/ACT_ISDA`, and `ACT/ACT_ICMA` (Rule 251). `LINEAR_ZERO` linearly interpolates $r(t)$ with $DF(t) = \exp(-(r(t)+s)t)$; `LOG_LINEAR_DF` linearly interpolates $\ln DF(t)$ and applies $\exp(-st)$.
 - **Hybrid YTM Solver:** Bracketing searches $y_{\text{low}} \to -f$ ($f=1$ for zero-coupon) and $y_{\text{high}}$ up to $2^{15}$, permitting negative yields where $P_{\text{dirty}} > \sum CF_i$. Analytical Newton-Raphson falls back to bisection when steps exit $(y_{\text{low}}, y_{\text{high}})$, converging within $10^{-10}$.
