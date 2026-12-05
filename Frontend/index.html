@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yubi High-Precision Bond Pricing Engine</title>
+  <link rel="stylesheet" href="./styles.css?v=2" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">Y</div>
+      <div>
+        <h1>Yubi Bond Pricing Engine</h1>
+        <p class="subtitle">28-Digit Decimal Valuation • Hybrid YTM • Risk &amp; Elasticity Workbench</p>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <label class="api-label">
+        API
+        <input id="apiBaseInput" type="text" value="http://127.0.0.1:8000" />
+      </label>
+      <div id="healthBadge" class="badge badge-muted">Connecting...</div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="pricer">Single Bond Pricer</button>
+    <button class="tab" data-tab="portfolio">Sample Portfolio &amp; Batch</button>
+    <button class="tab" data-tab="benchmark">10k Throughput Benchmark</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: SINGLE BOND PRICER -->
+    <section id="tab-pricer" class="tab-panel active">
+      <div class="grid-2col">
+        <!-- LEFT: INPUT FORM -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Term Sheet &amp; Market Inputs</h2>
+            <div class="preset-row">
+              <select id="samplePresetSelect">
+                <option value="">Load Sample Bond...</option>
+              </select>
+              <button id="priceBtn" class="btn btn-primary">Price Bond</button>
+            </div>
+          </div>
+
+          <div id="formError" class="alert alert-error hidden"></div>
+
+          <div class="form-section">
+            <h3>Bond Term Sheet</h3>
+            <div class="form-grid">
+              <label>Bond ID <input id="bondId" type="text" value="UST-5Y-FIXED" /></label>
+              <label>Face Value <input id="faceValue" type="text" value="100" /></label>
+              <label>Coupon Rate (dec) <input id="couponRate" type="text" value="0.045" /></label>
+              <label>Frequency
+                <select id="couponFreq">
+                  <option value="0">0 (Zero-Coupon)</option>
+                  <option value="1">1 (Annual)</option>
+                  <option value="2" selected>2 (Semi-Annual)</option>
+                  <option value="4">4 (Quarterly)</option>
+                  <option value="12">12 (Monthly)</option>
+                </select>
+              </label>
+              <label>Issue Date <input id="issueDate" type="date" value="2024-05-15" /></label>
+              <label>Maturity Date <input id="maturityDate" type="date" value="2029-05-15" /></label>
+              <label>Day Count
+                <select id="dayCount">
+                  <option value="ACT/ACT_ICMA" selected>ACT/ACT_ICMA</option>
+                  <option value="ACT/ACT_ISDA">ACT/ACT_ISDA</option>
+                  <option value="30/360">30/360 (US)</option>
+                  <option value="30E/360">30E/360</option>
+                  <option value="ACT/360">ACT/360</option>
+                  <option value="ACT/365F">ACT/365F</option>
+                </select>
+              </label>
+              <label>Business Day Conv
+                <select id="bdc">
+                  <option value="UNADJUSTED" selected>UNADJUSTED</option>
+                  <option value="FOLLOWING">FOLLOWING</option>
+                  <option value="MODIFIED_FOLLOWING">MODIFIED_FOLLOWING</option>
+                  <option value="PRECEDING">PRECEDING</option>
+                </select>
+              </label>
+              <label>First Coupon (opt) <input id="firstCouponDate" type="date" /></label>
+              <label>Penultimate (opt) <input id="penultimateCouponDate" type="date" /></label>
+              <label class="checkbox-label">
+                <input id="endOfMonth" type="checkbox" checked /> End-of-Month (EOM)
+              </label>
+              <label class="checkbox-label">
+                <input id="equalAmort" type="checkbox" /> Equal Amortization
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Market Data</h3>
+            <div class="form-grid">
+              <label>Settlement Date <input id="settlementDate" type="date" value="2026-08-17" /></label>
+              <label>Pricing Mode
+                <select id="pricingMode">
+                  <option value="FLAT_YIELD" selected>FLAT_YIELD</option>
+                  <option value="ZERO_CURVE">ZERO_CURVE</option>
+                  <option value="SOLVE_YTM">SOLVE_YTM</option>
+                </select>
+              </label>
+              <label id="flatYieldGroup">Flat Yield (dec) <input id="flatYield" type="text" value="0.0425" /></label>
+              <label>Credit Spread (dec) <input id="creditSpread" type="text" value="0" /></label>
+              <label id="obsPriceGroup" class="hidden">Observed Price <input id="observedPrice" type="text" value="98.50" /></label>
+              <label id="obsTypeGroup" class="hidden">Observed Type
+                <select id="observedPriceType">
+                  <option value="CLEAN" selected>CLEAN</option>
+                  <option value="DIRTY">DIRTY</option>
+                </select>
+              </label>
+              <label id="curveInterpGroup" class="hidden">Interpolation
+                <select id="curveInterp">
+                  <option value="LOG_LINEAR_DF" selected>LOG_LINEAR_DF</option>
+                  <option value="LINEAR_ZERO">LINEAR_ZERO</option>
+                </select>
+              </label>
+            </div>
+            <div id="curvePointsGroup" class="hidden" style="margin-top: 0.75rem;">
+              <label>Zero Curve JSON `[{"tenor_years": "1.0", "zero_rate": "0.041"}, ...]`
+                <textarea id="yieldCurveJson" rows="3">[{"tenor_years":"0.5","zero_rate":"0.039"},{"tenor_years":"1.0","zero_rate":"0.041"},{"tenor_years":"2.0","zero_rate":"0.043"},{"tenor_years":"5.0","zero_rate":"0.047"},{"tenor_years":"10.0","zero_rate":"0.051"}]</textarea>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="section-row">
+              <h3>Price Elasticity &amp; Clearing (Optional)</h3>
+              <label class="checkbox-label">
+                <input id="enableElasticity" type="checkbox" checked /> Enable
+              </label>
+            </div>
+            <div id="elasticityFields" class="form-grid">
+              <label>Base Price (P0) <input id="elBasePrice" type="text" value="100" /></label>
+              <label>Base Demand (Q0) <input id="elBaseDemand" type="text" value="5000000" /></label>
+              <label>Elasticity (&epsilon; &lt; 0) <input id="elEpsilon" type="text" value="-1.40" /></label>
+              <label>Target Demand (opt) <input id="elTargetDemand" type="text" value="5500000" /></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: BENTO VALUATION OUTPUTS -->
+        <div class="stack">
+          <div class="card card-hero">
+            <div class="card-header">
+              <h2>Valuation &amp; Risk Bento</h2>
+              <span id="accountingBadge" class="badge badge-muted">Awaiting calculation</span>
+            </div>
+            <div class="kpi-grid kpi-grid-hero">
+              <div class="kpi kpi-featured">
+                <span class="kpi-label">Clean Price</span>
+                <span id="kpiClean" class="kpi-value">—</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Accrued Interest</span>
+                <span id="kpiAccrued" class="kpi-value">—</span>
+              </div>
+              <div class="kpi kpi-featured">
+                <span class="kpi-label">Dirty Price</span>
+                <span id="kpiDirty" class="kpi-value">—</span>
+              </div>
+              <div class="kpi kpi-featured">
+                <span class="kpi-label">YTM (%)</span>
+                <span id="kpiYtm" class="kpi-value accent">—</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Macaulay Dur</span>
+                <span id="kpiMacDur" class="kpi-value">—</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Modified Dur</span>
+                <span id="kpiModDur" class="kpi-value">—</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">DV01 (1bp)</span>
+                <span id="kpiDv01" class="kpi-value">—</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Convexity</span>
+                <span id="kpiConv" class="kpi-value">—</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="elasticityCard" class="card">
+            <div class="card-header">
+              <h2>Price Elasticity &amp; Market Clearing</h2>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi">
+                <span class="kpi-label">Demanded Qty Q(P)</span>
+                <span id="elQty" class="kpi-value">—</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Demand Shift</span>
+                <span id="elShift" class="kpi-value">—</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Clearing Price P*</span>
+                <span id="elClearPrice" class="kpi-value accent">—</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Clearing YTM (%)</span>
+                <span id="elClearYtm" class="kpi-value accent">—</span>
+              </div>
+            </div>
+            <div id="elasticityChart" class="chart-box"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Discounted Cash-Flow Breakdown</h2>
+              <span id="cfCountBadge" class="badge badge-muted">0 periods</span>
+            </div>
+            <div id="cashFlowChart" class="chart-box"></div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Pay Date</th>
+                    <th>Notional</th>
+                    <th>Coupon</th>
+                    <th>Principal</th>
+                    <th>Total CF</th>
+                    <th>DF</th>
+                    <th>PV</th>
+                  </tr>
+                </thead>
+                <tbody id="cashFlowTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PORTFOLIO BATCH -->
+    <section id="tab-portfolio" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Sample Portfolio &amp; Batch Invariant Verifier</h2>
+          <div class="preset-row">
+            <button id="loadSamplesBtn" class="btn btn-primary">Re-Run Sample Portfolio (8 Bonds)</button>
+          </div>
+        </div>
+        <div id="batchMeta" class="meta-bar"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Bond ID</th>
+                <th>Mode</th>
+                <th>Clean Price</th>
+                <th>Accrued</th>
+                <th>Dirty Price</th>
+                <th>YTM (%)</th>
+                <th>Mod Dur</th>
+                <th>DV01</th>
+                <th>Convexity</th>
+                <th>Clearing P*</th>
+              </tr>
+            </thead>
+            <tbody id="portfolioTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BENCHMARK -->
+    <section id="tab-benchmark" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>High-Throughput &amp; Tail-Latency Benchmark</h2>
+          <div class="preset-row">
+            <select id="benchCount">
+              <option value="1000">1,000 bonds</option>
+              <option value="5000">5,000 bonds</option>
+              <option value="10000" selected>10,000 bonds</option>
+            </select>
+            <select id="benchWorkers">
+              <option value="1" selected>1 worker (Sequential)</option>
+              <option value="4">4 workers (Parallel)</option>
+            </select>
+            <button id="runBenchBtn" class="btn btn-primary">Run Benchmark</button>
+          </div>
+        </div>
+        <p class="muted">Synthesizes diverse fixed, zero-coupon, amortized, curve-priced, YTM-solved, and elasticity-enabled bonds with a 100-bond warmup excluded from latency percentiles.</p>
+        <div id="benchError" class="alert alert-error hidden"></div>
+        <div class="kpi-grid" style="margin-top: 1rem;">
+          <div class="kpi"><span class="kpi-label">Throughput</span><span id="benchThroughput" class="kpi-value accent">—</span></div>
+          <div class="kpi"><span class="kpi-label">Elapsed Time</span><span id="benchElapsed" class="kpi-value">—</span></div>
+          <div class="kpi"><span class="kpi-label">p50 Latency</span><span id="benchP50" class="kpi-value">—</span></div>
+          <div class="kpi"><span class="kpi-label">p95 Latency</span><span id="benchP95" class="kpi-value">—</span></div>
+          <div class="kpi"><span class="kpi-label">p99 Latency</span><span id="benchP99" class="kpi-value">—</span></div>
+          <div class="kpi"><span class="kpi-label">Mean Latency</span><span id="benchMean" class="kpi-value">—</span></div>
+          <div class="kpi" style="grid-column: span 2;"><span class="kpi-label">Canonical SHA-256 Digest</span><span id="benchSha" class="kpi-value mono-sm">—</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js?v=3"></script>
+</body>
+</html>
+

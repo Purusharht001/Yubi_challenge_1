@@ -1,0 +1,162 @@
+[
+  {
+    "bond": {
+      "bond_id": "UST-5Y-FIXED",
+      "face_value": "100",
+      "coupon_rate": "0.045",
+      "coupon_frequency": 2,
+      "issue_date": "2024-05-15",
+      "maturity_date": "2029-05-15",
+      "day_count": "ACT/ACT_ICMA",
+      "business_day_convention": "UNADJUSTED",
+      "end_of_month": true
+    },
+    "market": {
+      "settlement_date": "2026-08-17",
+      "pricing_mode": "FLAT_YIELD",
+      "flat_yield": "0.0425",
+      "credit_spread": "0"
+    },
+    "elasticity": {
+      "base_price": "100",
+      "base_demand": "5000000",
+      "elasticity": "-1.40",
+      "target_demand": "5500000"
+    }
+  },
+  {
+    "bond": {
+      "bond_id": "CORP-ZERO-3Y",
+      "face_value": "1000",
+      "coupon_rate": "0",
+      "coupon_frequency": 0,
+      "issue_date": "2024-01-10",
+      "maturity_date": "2027-01-10",
+      "day_count": "ACT/365F",
+      "business_day_convention": "FOLLOWING"
+    },
+    "market": {
+      "settlement_date": "2026-01-10",
+      "pricing_mode": "FLAT_YIELD",
+      "flat_yield": "0.052"
+    }
+  },
+  {
+    "bond": {
+      "bond_id": "AMORT-QTR-4Y",
+      "face_value": "1000",
+      "coupon_rate": "0.06",
+      "coupon_frequency": 4,
+      "issue_date": "2024-03-31",
+      "maturity_date": "2028-03-31",
+      "day_count": "30/360",
+      "business_day_convention": "MODIFIED_FOLLOWING",
+      "holidays": ["2026-03-31", "2027-12-31"],
+      "equal_amortization": true
+    },
+    "market": {
+      "settlement_date": "2026-06-30",
+      "pricing_mode": "FLAT_YIELD",
+      "flat_yield": "0.055"
+    }
+  },
+  {
+    "bond": {
+      "bond_id": "STUB-FRONT-SHORT",
+      "face_value": "100",
+      "coupon_rate": "0.05",
+      "coupon_frequency": 2,
+      "issue_date": "2025-11-01",
+      "maturity_date": "2029-01-15",
+      "first_coupon_date": "2026-01-15",
+      "day_count": "ACT/ACT_ICMA"
+    },
+    "market": {
+      "settlement_date": "2026-04-01",
+      "pricing_mode": "FLAT_YIELD",
+      "flat_yield": "0.048"
+    }
+  },
+  {
+    "bond": {
+      "bond_id": "STUB-BACK-LONG",
+      "face_value": "100",
+      "coupon_rate": "0.055",
+      "coupon_frequency": 1,
+      "issue_date": "2024-06-01",
+      "maturity_date": "2028-09-01",
+      "penultimate_coupon_date": "2027-06-01",
+      "day_count": "30E/360"
+    },
+    "market": {
+      "settlement_date": "2026-06-01",
+      "pricing_mode": "FLAT_YIELD",
+      "flat_yield": "0.055"
+    }
+  },
+  {
+    "bond": {
+      "bond_id": "LEAP-EOM-FEB29",
+      "face_value": "100",
+      "coupon_rate": "0.04",
+      "coupon_frequency": 2,
+      "issue_date": "2024-02-29",
+      "maturity_date": "2028-02-29",
+      "day_count": "ACT/ACT_ISDA",
+      "end_of_month": true
+    },
+    "market": {
+      "settlement_date": "2026-02-28",
+      "pricing_mode": "FLAT_YIELD",
+      "flat_yield": "0.042"
+    }
+  },
+  {
+    "bond": {
+      "bond_id": "CURVE-SPREAD-BBB",
+      "face_value": "100",
+      "coupon_rate": "0.0625",
+      "coupon_frequency": 2,
+      "issue_date": "2024-07-01",
+      "maturity_date": "2030-07-01",
+      "day_count": "ACT/ACT_ICMA"
+    },
+    "market": {
+      "settlement_date": "2026-09-15",
+      "pricing_mode": "ZERO_CURVE",
+      "curve_interpolation": "LOG_LINEAR_DF",
+      "credit_spread": "0.0125",
+      "yield_curve": [
+        {"tenor_years": "0.5", "zero_rate": "0.039"},
+        {"tenor_years": "1.0", "zero_rate": "0.041"},
+        {"tenor_years": "2.0", "zero_rate": "0.043"},
+        {"tenor_years": "5.0", "zero_rate": "0.047"},
+        {"tenor_years": "10.0", "zero_rate": "0.051"}
+      ]
+    },
+    "elasticity": {
+      "base_price": "101.5",
+      "base_demand": "2000000",
+      "elasticity": "-1.25",
+      "target_demand": "1850000"
+    }
+  },
+  {
+    "bond": {
+      "bond_id": "DISTRESSED-YTM",
+      "face_value": "100",
+      "coupon_rate": "0.07",
+      "coupon_frequency": 2,
+      "issue_date": "2023-01-15",
+      "maturity_date": "2028-01-15",
+      "day_count": "30/360"
+    },
+    "market": {
+      "settlement_date": "2026-07-15",
+      "pricing_mode": "SOLVE_YTM",
+      "observed_price": "62.50",
+      "observed_price_type": "CLEAN"
+    }
+  }
+]
+
