@@ -1,8 +1,8 @@
 **Submission Header:** Problem 1 - High-Precision Bond Pricing Engine  
 **Candidate Name:** Purusharth Kumar  
 **Institution & Roll Identifier:** VIT Chennai | 23BCE1908  
-**GitHub Repository Link:** https://github.com/Purusharht001/Fixed_income_pricing_engine  
-**Target Commit Hash:** See coordinator submission (frozen at final HEAD)
+**GitHub Repository Link:** https://github.com/Purusharht001/Yubi_challenge_1 
+**Target Commit Hash:** f95fa654a40bf011e56012a536bd3271120e1232
 
 ## 1. Problem Definition
 Institutional fixed-income platforms require deterministic valuation across heterogeneous term sheets (fixed, zero-coupon, amortizing, stub periods), six day-count conventions, yield curves, safeguarded Yield-to-Maturity (YTM) inversion, and issuance price-elasticity modeling—without binary floating-point drift or concurrency non-determinism.
