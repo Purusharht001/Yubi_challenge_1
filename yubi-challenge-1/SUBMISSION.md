@@ -2,7 +2,7 @@
 **Candidate Name:** Purusharth Kumar  
 **Institution & Roll Identifier:** VIT Chennai | 23BCE1908  
 **GitHub Repository Link:** https://github.com/Purusharht001/Yubi_challenge_1 
-**Target Commit Hash:** f95fa654a40bf011e56012a536bd3271120e1232
+**Target Commit Hash:** ef097208a74ec8811c8d4dc91d3029531c2dd690
 
 ## 1. Problem Definition
 Institutional fixed-income platforms require deterministic valuation across heterogeneous term sheets (fixed, zero-coupon, amortizing, stub periods), six day-count conventions, yield curves, safeguarded Yield-to-Maturity (YTM) inversion, and issuance price-elasticity modeling—without binary floating-point drift or concurrency non-determinism.
